@@ -1,0 +1,12 @@
+.DS_Store
+
+# Local runtime state
+.therapy-clock*.log
+.therapy-clock*.pid
+
+# QA/generated screenshots and image concepts
+*.png
+
+# Common local editor/system files
+.idea/
+.vscode/

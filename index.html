@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hodiny sezení</title>
+    <script>
+      try {
+        const savedTheme = localStorage.getItem("therapyClock.theme");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = savedTheme || (prefersDark ? "dark" : "light");
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="session-shell" aria-label="Časomíra individuální psychoterapie">
+      <header class="topbar">
+        <div>
+          <h1>Sezení</h1>
+          <p>Klidná časomíra pro společný přehled o průběhu.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="theme-toggle" type="button" id="themeToggle" aria-pressed="false">
+            Tmavý režim
+          </button>
+          <div class="status-pill" aria-live="polite">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Připraveno</span>
+          </div>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <aside class="control-panel" aria-label="Nastavení časomíry">
+          <div class="control-group">
+            <h2>Délka</h2>
+            <div class="preset-grid" id="presetGrid">
+              <button class="preset-button" type="button" data-minutes="45">45</button>
+              <button class="preset-button active" type="button" data-minutes="50">50</button>
+              <button class="preset-button" type="button" data-minutes="60">60</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <h2>Ovládání</h2>
+            <div class="button-stack">
+              <button class="primary-action" type="button" id="startPause">Start</button>
+              <button class="secondary-action" type="button" id="reset">Reset</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <h2>Typ hodin</h2>
+            <div class="mode-grid" role="group" aria-label="Typ hodin">
+              <button class="mode-button active" type="button" data-clock-mode="analog">
+                Analogové
+              </button>
+              <button class="mode-button" type="button" data-clock-mode="digital">Digitální</button>
+              <button class="mode-button" type="button" data-clock-mode="circle">Kruh</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <h2>Viditelnost</h2>
+            <label class="toggle-row">
+              <input type="checkbox" id="gentleMode" checked />
+              <span>Jemné zobrazení pro pacienta</span>
+            </label>
+          </div>
+        </aside>
+
+        <section class="clock-stage" aria-label="Průběh sezení">
+          <div class="clock-wrap">
+            <svg class="progress-ring" viewBox="0 0 320 320" aria-hidden="true">
+              <circle class="ring-track" cx="160" cy="160" r="144"></circle>
+              <circle class="ring-progress" id="ringProgress" cx="160" cy="160" r="144"></circle>
+            </svg>
+
+            <div class="clock-face" aria-hidden="true">
+              <div class="tick tick-12"></div>
+              <div class="tick tick-3"></div>
+              <div class="tick tick-6"></div>
+              <div class="tick tick-9"></div>
+              <div class="hand hour-hand" id="hourHand"></div>
+              <div class="hand minute-hand" id="minuteHand"></div>
+              <div class="hand session-hand" id="sessionHand"></div>
+              <div class="center-pin"></div>
+            </div>
+
+            <div class="time-readout">
+              <span class="readout-label" id="readoutLabel">Zbývá</span>
+              <strong id="timeRemaining">50:00</strong>
+              <span id="elapsedTime">Uplynulo 0:00</span>
+            </div>
+
+            <div class="digital-face" aria-hidden="true">
+              <span>Zbývá</span>
+              <strong id="digitalRemaining">50:00</strong>
+              <small id="digitalElapsed">Uplynulo 0:00</small>
+            </div>
+
+            <div class="circle-face" aria-hidden="true">
+              <span id="circlePercent">0 %</span>
+              <strong id="circlePhase">Začátek</strong>
+              <small>jemný přehled průběhu</small>
+            </div>
+          </div>
+        </section>
+
+        <aside class="phase-panel" aria-label="Fáze sezení">
+          <div class="phase-heading">
+            <h2>Průběh</h2>
+            <span id="durationText">50 minut</span>
+          </div>
+
+          <ol class="phase-list" id="phaseList">
+            <li class="phase active" data-phase="start">
+              <span class="phase-mark"></span>
+              <div>
+                <strong>Začátek</strong>
+                <small>Navázání a otevření tématu</small>
+              </div>
+            </li>
+            <li class="phase" data-phase="middle">
+              <span class="phase-mark"></span>
+              <div>
+                <strong>Střed</strong>
+                <small>Hlavní část práce</small>
+              </div>
+            </li>
+            <li class="phase" data-phase="closing">
+              <span class="phase-mark"></span>
+              <div>
+                <strong>Uzavírání</strong>
+                <small>Zpětné ztišení a závěr</small>
+              </div>
+            </li>
+          </ol>
+
+          <div class="patient-note" id="patientNote">
+            Je dost času. Hodiny ukazují jen orientační rytmus sezení.
+          </div>
+        </aside>
+      </section>
+
+      <section class="bottom-rail" aria-label="Pacientský přehled">
+        <div class="timeline">
+          <div class="timeline-track">
+            <span class="timeline-fill" id="timelineFill"></span>
+            <span class="timeline-point timeline-point-start"></span>
+            <span class="timeline-point timeline-point-middle"></span>
+            <span class="timeline-point timeline-point-closing"></span>
+          </div>
+          <div class="timeline-labels">
+            <div>
+              <strong>Začátek</strong>
+              <span>0:00 - 5:00</span>
+            </div>
+            <div>
+              <strong>Střed</strong>
+              <span id="middleRange">5:00 - 45:00</span>
+            </div>
+            <div>
+              <strong>Uzavírání</strong>
+              <span id="closingRange">45:00 - 50:00</span>
+            </div>
+          </div>
+        </div>
+        <p>Vaše sdílené informace zůstávají v místnosti. Tento čas je tu pro vás.</p>
+      </section>
+
+      <section class="therapist-notes" id="therapistNotes" aria-labelledby="notesTitle">
+        <div class="notes-heading">
+          <div>
+            <h2 id="notesTitle">Poznámky terapeuta</h2>
+            <p>Soukromý zápis po sezení. Ukládá se pouze v tomto prohlížeči.</p>
+          </div>
+          <span class="notes-state" id="notesState">Připraveno</span>
+        </div>
+
+        <label class="notes-label" for="notesText">Zápis po sezení</label>
+        <textarea
+          id="notesText"
+          class="notes-textarea"
+          rows="7"
+          placeholder="Témata, intervence, domluvené kroky, otázky pro příště..."
+        ></textarea>
+
+        <div class="notes-actions">
+          <span id="notesMeta">0 znaků</span>
+          <div>
+            <button class="secondary-action" type="button" id="insertTimestamp">
+              Vložit čas
+            </button>
+            <button class="secondary-action" type="button" id="clearNotes">Vymazat</button>
+            <button class="primary-action" type="button" id="saveNotes">Uložit poznámku</button>
+          </div>
+        </div>
+
+        <div class="note-history" aria-live="polite">
+          <h3>Časové značky</h3>
+          <ol id="noteHistoryList"></ol>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

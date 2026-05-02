@@ -1,0 +1,8 @@
+#!/bin/zsh
+set -euo pipefail
+
+APP_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+
+export THERAPY_CLOCK_HOST="${THERAPY_CLOCK_HOST:-127.0.0.1}"
+export THERAPY_CLOCK_URL_HOST="${THERAPY_CLOCK_URL_HOST:-127.0.0.1}"
+exec "$APP_ROOT/scripts/therapy-clock-desktop.zsh"
